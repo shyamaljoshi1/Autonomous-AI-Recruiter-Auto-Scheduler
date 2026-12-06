@@ -162,24 +162,33 @@ Autonomous-AI-Recruiter-Auto-Scheduler/
 
 ## 6. Quick Start (Development Setup)
 
-1. **Start PostgreSQL with `pgvector`:**
+The database (Postgres + `pgvector`) and resume file storage run on **Neon** (project `autonomous-ai-recruiter`, branch `production`). `neon.ts` declares the services, including the private `uploads` bucket.
+
+1. **Pull Neon credentials** (writes `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and the `AWS_*` object-storage variables into `.env.local`):
    ```bash
-   docker run -d --name recruiter-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=recruiter -p 5432:5432 pgvector/pgvector:pg16
+   npm i -g neon@latest
+   npm install          # @neon/config for neon.ts
+   neon deploy          # applies neon.ts and pulls env vars into .env.local
    ```
-2. **Configure Environment Variables (`.env`):**
-   ```env
-   DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/recruiter
-   LLM_API_KEY=your_api_key_here
-   SMTP_HOST=localhost
-   SMTP_PORT=1025
-   SENDER_EMAIL=recruiter-bot@company.com
+2. **Python environment** (Python 3.12):
+   ```bash
+   py -3.12 -m venv .venv && .venv\Scripts\activate
+   pip install -r requirements.txt
    ```
-3. **Run FastAPI Backend:**
+3. **Optional `.env`** (see `.env.example`): set `LLM_API_KEY` to parse with Gemini/OpenAI. With no key, the offline `heuristic` parser is used. Embeddings default to local `all-mpnet-base-v2` (768-dim; downloaded the first time it runs).
+4. **Migrate & seed the skill taxonomy.** Alembic runs over the direct (unpooled) Neon connection:
+   ```bash
+   python -m backend.db.init_db
+   ```
+5. **Run FastAPI Backend:**
    ```bash
    uvicorn backend.main:app --reload --port 8000
    ```
-4. **Run Streamlit Frontend:**
+6. **Run Streamlit Frontend:**
    ```bash
    streamlit run frontend/app.py
    ```
+7. **Tests:** `pytest`
+
+> Schema changes: edit `backend/db/models.py`, then `alembic revision --autogenerate -m "..."` and `python -m backend.db.init_db`.
 
