@@ -1,5 +1,6 @@
 """Module 1 job endpoints: create / publish / list JDs and apply with a resume."""
 
+import logging
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
@@ -8,9 +9,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.config import settings
-from backend.db.models import Job, JobStatus
+from backend.db.models import Application, GatekeeperStatus, Job, JobStatus
 from backend.db.session import get_db
-from backend.graphs.screening_graph import run_screening
+from backend.graphs.scheduling_graph import auto_schedule_qualified_applications
+from backend.graphs.screening_graph import run_full_screening
+
+logger = logging.getLogger(__name__)
 from backend.schemas.canonical import ApplicationResponse, CandidateContact, JobCreate, JobResponse, JobSummary
 from backend.services import storage
 from backend.services.candidate_repo import list_applications_for_job
@@ -107,7 +111,7 @@ def apply_to_job(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Empty file")
 
     resume_uri = storage.save_resume(filename, data)
-    final = run_screening(
+    final = run_full_screening(
         {
             "job_id": str(job.id),
             "full_name": contact.full_name.strip(),
@@ -116,11 +120,27 @@ def apply_to_job(
             "resume_file_path": resume_uri,
         }
     )
+
+    stage = final.get("stage", "APPLIED")
+    if final.get("gatekeeper_status") == GatekeeperStatus.PASS and final.get("application_id"):
+        try:
+            sched_results = auto_schedule_qualified_applications(db, job_id=job.id)
+            for item in sched_results:
+                if item.get("application_id") == final["application_id"]:
+                    stage = item.get("status", stage)
+                    break
+            else:
+                refreshed = db.get(Application, uuid.UUID(final["application_id"]))
+                if refreshed:
+                    stage = refreshed.stage
+        except Exception as exc:
+            logger.warning("Auto-scheduling on apply skipped: %s", exc)
+
     return ApplicationResponse(
         application_id=final.get("application_id"),
         candidate_id=final.get("candidate_id"),
         job_id=job.id,
-        stage=final.get("stage", "APPLIED"),
+        stage=stage,
         experience_years=final.get("experience_years", 0.0),
         normalized_skills=final.get("normalized_skills", []),
         resume_file_path=resume_uri,
@@ -141,6 +161,8 @@ def list_job_applications(job_id: uuid.UUID, db: Session = Depends(get_db)) -> l
             "stage": app.stage,
             "gatekeeper_status": app.gatekeeper_status,
             "gatekeeper_reason": app.gatekeeper_reason,
+            "embedding_score": float(app.embedding_score or 0),
+            "keyword_score": float(app.keyword_score or 0),
             "final_score": float(app.final_score or 0),
             "experience_years": float(cand.experience_years),
             "normalized_skills": cand.normalized_skills,

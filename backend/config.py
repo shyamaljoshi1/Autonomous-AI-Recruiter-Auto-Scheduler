@@ -66,6 +66,12 @@ class Settings(BaseSettings):
     sheet_storage_dir: str = "storage/sheets"
     max_upload_bytes: int = 10 * 1024 * 1024
 
+    # --- Google Sheets two-way sync ---
+    # Path to service-account JSON file or raw JSON string (enables private read + write-back).
+    google_service_account_json: str | None = None
+    # Background auto-sync interval in seconds (0 disables background poller)
+    google_sheet_poll_seconds: int = 20
+
     # --- Email (Module 3) ---
     smtp_host: str = "localhost"
     smtp_port: int = 1025

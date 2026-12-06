@@ -16,6 +16,7 @@ checkpointer. State therefore holds only JSON-serialisable values (no file bytes
 """
 
 import logging
+import threading
 import uuid
 from collections.abc import Callable
 from typing import Any, TypedDict
@@ -23,13 +24,15 @@ from typing import Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from backend.agents.parser_agent import ParseError, parse_document
-from backend.db.models import ApplicationStage
+from backend.db.models import ApplicationStage, GatekeeperStatus
 from backend.db.session import session_scope
 from backend.services import storage
 from backend.services.candidate_repo import upsert_application, upsert_candidate
 from backend.services.embeddings import embed_profile
 from backend.services.experience_calc import compute_experience_years
 from backend.services.extractor import ExtractionError, extract_text
+from backend.services.matcher import score_application
+from backend.services.screener import evaluate_application_gatekeeper
 from backend.services.skill_normalizer import normalize_skills
 from backend.config import settings
 from backend.schemas.canonical import CanonicalProfile
@@ -62,6 +65,14 @@ class ScreeningState(TypedDict, total=False):
     application_id: str | None
     stage: str
     errors: list[str]
+    # Module 2: deterministic screening & hybrid matching
+    gatekeeper_status: str
+    gatekeeper_reason: str | None
+    embedding_score: float
+    keyword_score: float
+    final_score: float
+    weight_embedding: float | None
+    weight_keyword: float | None
 
 
 # ---------------------------------------------------------------------------
@@ -174,6 +185,51 @@ def parse_failed_node(state: ScreeningState) -> dict[str, Any]:
     }
 
 
+def sql_gatekeeper_node(state: ScreeningState) -> dict[str, Any]:
+    """Module 2 Stage 1: enforce hard constraints using deterministic SQL logic."""
+    app_id = uuid.UUID(state["application_id"])
+    with session_scope() as db:
+        res = evaluate_application_gatekeeper(db, app_id)
+    return {
+        "gatekeeper_status": res.status,
+        "gatekeeper_reason": res.reason,
+        "stage": ApplicationStage.SCREENED if not res.passed else state.get("stage", ApplicationStage.PARSED),
+    }
+
+
+def hybrid_matcher_node(state: ScreeningState) -> dict[str, Any]:
+    """Module 2 Stage 2: compute embedding + keyword hybrid score for PASS candidates."""
+    app_id = uuid.UUID(state["application_id"])
+    with session_scope() as db:
+        res = score_application(
+            db,
+            app_id,
+            weight_embedding=state.get("weight_embedding"),
+            weight_keyword=state.get("weight_keyword"),
+        )
+    return {
+        "embedding_score": res.embedding_score,
+        "keyword_score": res.keyword_score,
+        "final_score": res.final_score,
+        "stage": ApplicationStage.SCREENED,
+    }
+
+
+def log_rejection_node(state: ScreeningState) -> dict[str, Any]:
+    """Terminal node for candidates failing Stage 1 hard constraints."""
+    logger.info(
+        "Application %s rejected by deterministic gatekeeper: %s",
+        state.get("application_id"),
+        state.get("gatekeeper_reason"),
+    )
+    return {
+        "embedding_score": 0.0,
+        "keyword_score": 0.0,
+        "final_score": 0.0,
+        "stage": ApplicationStage.SCREENED,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Routing
 # ---------------------------------------------------------------------------
@@ -187,6 +243,12 @@ def route_after_parse(state: ScreeningState) -> str:
     if state.get("parse_retries", 0) < MAX_PARSE_ATTEMPTS:
         return "parse_resume_llm"
     return "parse_failed"
+
+
+def route_after_gatekeeper(state: ScreeningState) -> str:
+    if state.get("gatekeeper_status") == GatekeeperStatus.PASS:
+        return "hybrid_matcher"
+    return "log_rejection"
 
 
 # ---------------------------------------------------------------------------
@@ -223,15 +285,70 @@ def build_screening_graph(downstream: list[tuple[str, Callable]] | None = None) 
 
 
 _compiled = None
+_compiled_full = None
+_graph_lock = threading.Lock()
+
+
+def build_full_screening_graph() -> StateGraph:
+    """Build complete Module 1 + Module 2 ScreeningGraph with conditional routing."""
+    g = StateGraph(ScreeningState)
+    g.add_node("extract_text", extract_text_node)
+    g.add_node("parse_resume_llm", parse_resume_llm_node)
+    g.add_node("normalize_and_calc_exp", normalize_and_calc_exp_node)
+    g.add_node("generate_embedding", generate_embedding_node)
+    g.add_node("parse_failed", parse_failed_node)
+    g.add_node("sql_gatekeeper", sql_gatekeeper_node)
+    g.add_node("hybrid_matcher", hybrid_matcher_node)
+    g.add_node("log_rejection", log_rejection_node)
+
+    g.add_edge(START, "extract_text")
+    g.add_conditional_edges("extract_text", route_after_extract, ["parse_resume_llm", "parse_failed"])
+    g.add_conditional_edges(
+        "parse_resume_llm", route_after_parse, ["parse_resume_llm", "normalize_and_calc_exp", "parse_failed"]
+    )
+    g.add_edge("normalize_and_calc_exp", "generate_embedding")
+    g.add_edge("generate_embedding", "sql_gatekeeper")
+    g.add_conditional_edges(
+        "sql_gatekeeper",
+        route_after_gatekeeper,
+        {"hybrid_matcher": "hybrid_matcher", "log_rejection": "log_rejection"},
+    )
+    g.add_edge("hybrid_matcher", END)
+    g.add_edge("log_rejection", END)
+    g.add_edge("parse_failed", END)
+    return g
 
 
 def get_screening_graph():
     global _compiled
     if _compiled is None:
-        _compiled = build_screening_graph().compile()
+        with _graph_lock:
+            if _compiled is None:
+                _compiled = build_screening_graph().compile()
     return _compiled
+
+
+def get_full_screening_graph():
+    global _compiled_full
+    if _compiled_full is None:
+        with _graph_lock:
+            if _compiled_full is None:
+                _compiled_full = build_full_screening_graph().compile()
+    return _compiled_full
 
 
 def run_screening(initial: ScreeningState) -> ScreeningState:
     state: ScreeningState = {"parse_retries": 0, "errors": [], "stage": ApplicationStage.APPLIED, **initial}
     return get_screening_graph().invoke(state)
+
+
+def run_full_screening(initial: ScreeningState) -> ScreeningState:
+    """Run ingestion, deterministic SQL gatekeeper, and hybrid matching end-to-end."""
+    state: ScreeningState = {
+        "parse_retries": 0,
+        "errors": [],
+        "stage": ApplicationStage.APPLIED,
+        "gatekeeper_status": GatekeeperStatus.PENDING,
+        **initial,
+    }
+    return get_full_screening_graph().invoke(state)

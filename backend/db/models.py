@@ -7,17 +7,20 @@ Module 2's gatekeeper then updates. Module 2/3 add their own tables
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    Boolean,
+    Date,
     ForeignKey,
     Index,
     Integer,
     Numeric,
     String,
     Text,
+    Time,
     UniqueConstraint,
     func,
     text,
@@ -49,6 +52,24 @@ class ApplicationStage:
     SCHEDULED = "SCHEDULED"
     WAITLISTED = "WAITLISTED"
     NOTIFIED = "NOTIFIED"
+
+
+class GatekeeperStatus:
+    PENDING = "PENDING"
+    PASS = "PASS"
+    REJECT = "REJECT"
+
+
+class SlotStatus:
+    AVAILABLE = "AVAILABLE"
+    BOOKED = "BOOKED"
+    BLOCKED = "BLOCKED"
+
+
+class NotificationStatus:
+    PENDING = "PENDING"
+    SENT = "SENT"
+    FAILED = "FAILED"
 
 
 class Job(Base):
@@ -146,4 +167,80 @@ class Application(Base):
     __table_args__ = (
         UniqueConstraint("job_id", "candidate_id"),
         Index("idx_applications_ranking", "job_id", "gatekeeper_status", text("final_score DESC")),
+    )
+
+
+class Interviewer(Base):
+    __tablename__ = "interviewers"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    external_emp_id: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    expertise_skills: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, server_default=text("'{}'"))
+
+    slots: Mapped[list["InterviewerSlot"]] = relationship(back_populates="interviewer", cascade="all, delete-orphan")
+
+
+class InterviewerSlot(Base):
+    __tablename__ = "interviewer_slots"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    interviewer_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("interviewers.id", ondelete="CASCADE"), nullable=False
+    )
+    slot_date: Mapped[date] = mapped_column(Date, nullable=False)
+    start_time: Mapped[time] = mapped_column(Time, nullable=False)
+    end_time: Mapped[time] = mapped_column(Time, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text(f"'{SlotStatus.AVAILABLE}'"))
+    sheet_batch_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+
+    interviewer: Mapped[Interviewer] = relationship(back_populates="slots")
+
+    __table_args__ = (
+        UniqueConstraint("interviewer_id", "slot_date", "start_time", "end_time"),
+        Index("idx_slots_lookup", "slot_date", "start_time", "status"),
+    )
+
+
+class Interview(Base):
+    __tablename__ = "interviews"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    application_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("applications.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+    job_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("jobs.id"), nullable=False)
+    candidate_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("candidates.id"), nullable=False)
+    interviewer_ids: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(UUID(as_uuid=True)), nullable=False)
+    slot_ids: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(UUID(as_uuid=True)), nullable=False)
+    scheduled_date: Mapped[date] = mapped_column(Date, nullable=False)
+    start_time: Mapped[time] = mapped_column(Time, nullable=False)
+    end_time: Mapped[time] = mapped_column(Time, nullable=False)
+    meeting_link: Mapped[str | None] = mapped_column(Text)
+    agent_notes: Mapped[str | None] = mapped_column(Text)
+    notification_status: Mapped[str] = mapped_column(
+        String(20), nullable=False, server_default=text(f"'{NotificationStatus.PENDING}'")
+    )
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=func.now())
+
+    application: Mapped[Application] = relationship()
+    job: Mapped[Job] = relationship()
+    candidate: Mapped[Candidate] = relationship()
+
+
+class GoogleSheetConfig(Base):
+    __tablename__ = "google_sheet_configs"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    sheet_url: Mapped[str] = mapped_column(Text, nullable=False)
+    spreadsheet_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    worksheet_name: Mapped[str | None] = mapped_column(String(120))
+    gid: Mapped[str | None] = mapped_column(String(32))
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    last_synced_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True))
+    last_sync_status: Mapped[str] = mapped_column(String(32), nullable=False, server_default=text("'CONNECTED'"))
+    last_sync_message: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(
+        TIMESTAMP(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
     )

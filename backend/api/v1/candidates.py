@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from backend.config import settings
 from backend.db.models import Application, Candidate, Job, JobStatus
 from backend.db.session import get_db
-from backend.graphs.screening_graph import run_screening
+from backend.graphs.screening_graph import run_full_screening
 from backend.schemas.canonical import ApplicationResponse, SeedResumesRequest, SeedResumesResponse
 from backend.services import storage
 from backend.services.extractor import load_hf_resumes
@@ -84,7 +84,7 @@ def seed_resumes(req: SeedResumesRequest, db: Session = Depends(get_db)) -> Seed
     results: list[ApplicationResponse] = []
     for row in rows:
         idx = row["index"]
-        final = run_screening(
+        final = run_full_screening(
             {
                 "job_id": str(job.id),
                 "full_name": f"HF Candidate {slug}-{idx}" + (f" ({row['category']})" if row.get("category") else ""),
@@ -107,7 +107,7 @@ def seed_resumes(req: SeedResumesRequest, db: Session = Depends(get_db)) -> Seed
                 errors=final.get("errors", []),
             )
         )
-    parsed = sum(r.stage == "PARSED" for r in results)
+    parsed = sum(r.stage in ("PARSED", "SCREENED") for r in results)
     return SeedResumesResponse(
         dataset_name=req.dataset_name,
         requested=req.limit,

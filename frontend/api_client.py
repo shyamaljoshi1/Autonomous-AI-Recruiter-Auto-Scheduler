@@ -69,6 +69,86 @@ def seed_resumes(job_id: str, dataset_name: str, limit: int) -> dict:
     return _handle(requests.post(f"{API_BASE_URL}/datasets/seed-resumes", json=payload, timeout=1800))
 
 
+# --- Module 2: Screening, Hybrid Ranking & Auto-Scheduler -------------------
+def evaluate_job(
+    job_id: str,
+    weight_embedding: float | None = None,
+    weight_keyword: float | None = None,
+    re_evaluate: bool = False,
+) -> dict:
+    payload = {
+        "weight_embedding": weight_embedding,
+        "weight_keyword": weight_keyword,
+        "re_evaluate": re_evaluate,
+    }
+    return _handle(requests.post(f"{API_BASE_URL}/jobs/{job_id}/evaluate", json=payload, timeout=TIMEOUT))
+
+
+def get_ranked_candidates(job_id: str) -> dict:
+    return _handle(requests.get(f"{API_BASE_URL}/jobs/{job_id}/candidates", timeout=30))
+
+
+def shortlist_candidates(job_id: str, application_ids: list[str]) -> dict:
+    payload = {"application_ids": application_ids}
+    return _handle(requests.post(f"{API_BASE_URL}/jobs/{job_id}/shortlist", json=payload, timeout=TIMEOUT))
+
+
+def auto_schedule_job(job_id: str) -> dict:
+    return _handle(requests.post(f"{API_BASE_URL}/jobs/{job_id}/auto-schedule", timeout=TIMEOUT))
+
+
+def list_interviews(job_id: str) -> dict:
+    return _handle(requests.get(f"{API_BASE_URL}/jobs/{job_id}/interviews", timeout=30))
+
+
+def get_google_sheet_status() -> dict:
+    return _handle(requests.get(f"{API_BASE_URL}/interviewers/google-sheet", timeout=30))
+
+
+def connect_google_sheet(
+    sheet_url: str,
+    worksheet_name: str | None = None,
+    sync_immediately: bool = True,
+    auto_schedule_qualified: bool = True,
+) -> dict:
+    payload = {
+        "sheet_url": sheet_url,
+        "worksheet_name": worksheet_name or None,
+        "sync_immediately": sync_immediately,
+        "auto_schedule_qualified": auto_schedule_qualified,
+    }
+    return _handle(requests.post(f"{API_BASE_URL}/interviewers/google-sheet", json=payload, timeout=TIMEOUT))
+
+
+def sync_google_sheet() -> dict:
+    return _handle(requests.post(f"{API_BASE_URL}/interviewers/google-sheet/sync", timeout=60))
+
+
+def push_google_sheet() -> dict:
+    return _handle(requests.post(f"{API_BASE_URL}/interviewers/google-sheet/push", timeout=60))
+
+
+def reschedule_interview(
+    job_id: str,
+    interview_id: str,
+    scheduled_date: str,
+    start_time: str,
+    end_time: str,
+    meeting_link: str | None = None,
+) -> dict:
+    payload = {
+        "scheduled_date": scheduled_date,
+        "start_time": start_time,
+        "end_time": end_time,
+        "meeting_link": meeting_link or None,
+    }
+    return _handle(requests.patch(f"{API_BASE_URL}/jobs/{job_id}/interviews/{interview_id}", json=payload, timeout=30))
+
+
+def cancel_interview(job_id: str, interview_id: str) -> dict:
+    return _handle(requests.delete(f"{API_BASE_URL}/jobs/{job_id}/interviews/{interview_id}", timeout=30))
+
+
 def health() -> dict | None:
     try:
         root = API_BASE_URL.rsplit("/api/", 1)[0]

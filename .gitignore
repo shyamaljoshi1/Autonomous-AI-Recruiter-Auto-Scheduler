@@ -6,8 +6,11 @@ __pycache__/
 venv/
 .pytest_cache/
 
-# Environment
+# Environment & credentials
 .env
+.env.local
+service-account*.json
+*service-account*.json
 
 # Uploaded runtime files
 storage/resumes/*
@@ -21,4 +24,3 @@ storage/sheets/*
 
 .neon
 node_modules/
-.env.local

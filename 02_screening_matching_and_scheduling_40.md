@@ -146,9 +146,11 @@ Example row:
 3. Upsert interviewers into `interviewers` (normalizing `expertise_skills` via `skill_normalizer`).
 4. Upsert slots into `interviewer_slots` with a new `sheet_batch_id` (preserving already `BOOKED` slots so re-uploading a sheet never overwrites confirmed interviews).
 
-### 4.3 Automatic Sheet Regeneration (After Booking)
-Whenever `Auto-Scheduler` books a slot:
-* Export the current state of `interviewer_slots JOIN interviewers` back to `storage/sheets/interviewer_availability_latest.xlsx` (and `.csv`), updating `status` from `AVAILABLE` → `BOOKED` (with `candidate_name` and `job_title` in an optional `assigned_interview` column).
+### 4.3 Automatic Sheet & Google Sheet Two-Way Sync (`backend/services/sheet_sync.py`, `backend/services/google_sheet_sync.py`)
+* **Google Sheet Link Support:** HR can connect a live Google Sheet URL (`POST /api/v1/interviewers/google-sheet`).
+  * **Pull (Read):** Reads live rows via `gspread` (when `GOOGLE_SERVICE_ACCOUNT_JSON` is configured) or via Google's CSV export URL for link-shared sheets, with optional LLM normalization fallback if headers/dates are non-standard.
+  * **Push (Auto-Write-Back):** Whenever `Auto-Scheduler` books a slot—or HR updates a slot/reschedules/cancels an interview in the Recruiter Portal—`export_latest_sheet()` writes the updated schedule in-place directly back to the connected Google Sheet (`status` `AVAILABLE` → `BOOKED`, `assigned_interview` populated) without generating local sheet files.
+  * **`SchedulingGraph` Integration:** `sync_google_sheet_node` runs before `find_qualified_panel_node` so any manual edits HR made directly in Google Sheets are pulled before slot selection.
 
 ---
 
@@ -206,8 +208,13 @@ For each shortlisted `application_id` (ordered by `final_score DESC`):
 | `GET` | `/api/v1/jobs/{job_id}/candidates` | Return ranked candidates (`PASS` sorted by `final_score DESC`, plus `REJECT` list with audit reasons) |
 | `POST` | `/api/v1/interviewers/upload-sheet` | Upload Excel/CSV interviewer availability sheet |
 | `GET` | `/api/v1/interviewers/download-sheet` | Download the latest updated Excel/CSV availability sheet |
+| `GET` / `POST` | `/api/v1/interviewers/google-sheet` | Get status or connect & sync a live Google Sheet URL |
+| `POST` | `/api/v1/interviewers/google-sheet/sync` | Pull HR's latest edits from the connected Google Sheet |
+| `POST` | `/api/v1/interviewers/google-sheet/push` | Push current DB schedule back to the connected Google Sheet |
+| `PATCH` | `/api/v1/interviewers/slots/{slot_id}` | HR updates an unbooked slot (`AVAILABLE` / `BLOCKED`) and syncs sheet |
 | `POST` | `/api/v1/jobs/{job_id}/shortlist` | Body: `{ "application_ids": [...] }` → Marks `SHORTLISTED` and invokes Auto-Scheduler Agent |
 | `GET` | `/api/v1/jobs/{job_id}/interviews` | List all scheduled interviews & waitlisted candidates |
+| `PATCH` / `DELETE` | `/api/v1/jobs/{job_id}/interviews/{interview_id}` | HR reschedules or cancels an interview and auto-syncs Google Sheet |
 
 ---
 
@@ -217,7 +224,7 @@ For each shortlisted `application_id` (ordered by `final_score DESC`):
   * Displays a `st.dataframe` of `PASS` candidates sorted by `Final Score`, showing `Embedding Score`, `Keyword Score`, `Experience (yrs)`, and `Matched Skills`.
   * Expandable section for `REJECT` candidates showing exact `gatekeeper_reason` (full auditability).
   * Checkboxes / multiselect to pick top candidates + **"Shortlist & Auto-Schedule Interviews"** button.
-* **Interviewer Availability & Schedule Tab:**
-  * `st.file_uploader` for `.xlsx`/`.csv` availability sheet.
-  * Live table of `interviews` (Candidate, Panel Members, Date, Time, Status) + **"Download Updated Availability Sheet"** (`st.download_button`).
+* **Availability & Schedule Tab:**
+  * Connect a live **Google Sheet** URL (`GET`/`POST /api/v1/interviewers/google-sheet`) with two-way auto-sync (background poller + page-load sync) and automatic LLM interview scheduling.
+  * Live table of `interviews` (Candidate, Panel Members, Date, Time, Agent Notes, Status) with **Reschedule** / **Cancel** actions and **Waitlisted Candidates** view (every update automatically writes back to Google Sheets).
 
