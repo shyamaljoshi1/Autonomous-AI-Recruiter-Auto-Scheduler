@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 400" width="1120" height="400" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+    </marker>
+  </defs>
+
+  <rect width="1120" height="400" fill="#f8fafc" rx="12" />
+  <text x="560" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#0f172a">Module 3: LangGraph Orchestration &amp; Automated Notifications</text>
+
+  <!-- Graph 1 Summary -->
+  <rect x="45" y="95" width="215" height="145" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" />
+  <text x="152" y="122" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065f46">Graph 1: ScreeningGraph</text>
+  <text x="152" y="150" text-anchor="middle" font-size="12" fill="#0f172a">APPLIED</text>
+  <text x="152" y="172" text-anchor="middle" font-size="12" fill="#0f172a">↓ PARSED</text>
+  <text x="152" y="194" text-anchor="middle" font-size="12" fill="#0f172a">↓ SCREENED (PASS/REJECT)</text>
+  <text x="152" y="218" text-anchor="middle" font-size="11" fill="#047857">FastAPI BackgroundTasks</text>
+
+  <!-- HITL Pause -->
+  <rect x="295" y="110" width="210" height="115" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8" />
+  <text x="400" y="142" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e40af">Human-in-the-Loop</text>
+  <text x="400" y="165" text-anchor="middle" font-size="12" fill="#0f172a">Recruiter Shortlists</text>
+  <text x="400" y="185" text-anchor="middle" font-size="12" fill="#0f172a">in Streamlit Portal</text>
+  <text x="400" y="208" text-anchor="middle" font-size="11" fill="#1d4ed8">PostgresSaver Checkpointer</text>
+
+  <!-- Graph 2 Summary -->
+  <rect x="540" y="95" width="235" height="145" rx="10" fill="#fdf4ff" stroke="#a855f7" stroke-width="1.5" />
+  <text x="657" y="122" text-anchor="middle" font-size="13.5" font-weight="700" fill="#6b21a8">Graph 2: SchedulingGraph</text>
+  <text x="657" y="150" text-anchor="middle" font-size="12" fill="#0f172a">SHORTLISTED</text>
+  <text x="657" y="172" text-anchor="middle" font-size="12" fill="#0f172a">↓ SCHEDULED / WAITLISTED</text>
+  <text x="657" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="#581c87">↓ send_notifications_node</text>
+  <text x="657" y="218" text-anchor="middle" font-size="11" fill="#7e22ce">Retry x3 + Exponential Backoff</text>
+
+  <!-- Outputs -->
+  <rect x="820" y="75" width="260" height="62" rx="8" fill="#ffffff" stroke="#0ea5e9" stroke-width="1.5" />
+  <text x="950" y="102" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">Candidate Confirmation Email</text>
+  <text x="950" y="121" text-anchor="middle" font-size="11.5" fill="#475569">Date/Time + Link + invite.ics</text>
+
+  <rect x="820" y="155" width="260" height="62" rx="8" fill="#ffffff" stroke="#0ea5e9" stroke-width="1.5" />
+  <text x="950" y="182" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">Interview Panel Brief Email</text>
+  <text x="950" y="201" text-anchor="middle" font-size="11.5" fill="#475569">Candidate JSON Summary + invite.ics</text>
+
+  <rect x="820" y="235" width="260" height="58" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.5" />
+  <text x="950" y="261" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">PostgreSQL (notification_logs)</text>
+  <text x="950" y="279" text-anchor="middle" font-size="11.5" fill="#475569">SENT / FAILED Audit Trail</text>
+
+  <!-- Arrows -->
+  <line x1="260" y1="167" x2="293" y2="167" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+  <line x1="505" y1="167" x2="538" y2="167" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+  <line x1="775" y1="145" x2="818" y2="106" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)" />
+  <line x1="775" y1="186" x2="818" y2="186" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)" />
+  <line x1="775" y1="212" x2="818" y2="262" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)" />
+
+  <!-- Bottom Note Bar -->
+  <rect x="45" y="322" width="1035" height="52" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+  <text x="562" y="353" text-anchor="middle" font-size="13" fill="#334155">Streamlit UI: Candidate Status Tracker (GET /applications/status) &amp; Recruiter Notification Audit Log + Resend Button</text>
+</svg>
+

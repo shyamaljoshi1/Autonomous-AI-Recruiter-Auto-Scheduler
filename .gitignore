@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Environment
+.env
+
+# Uploaded runtime files
+storage/resumes/*
+!storage/resumes/.gitkeep
+storage/sheets/*
+!storage/sheets/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+

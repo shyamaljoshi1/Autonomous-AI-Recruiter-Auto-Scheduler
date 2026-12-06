@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 440" width="1120" height="440" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+    </marker>
+  </defs>
+
+  <rect width="1120" height="440" fill="#f8fafc" rx="12" />
+  <text x="560" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#0f172a">Module 1: Ingestion, Parsing &amp; Normalization Workflow</text>
+
+  <!-- Top Flow: JD -->
+  <rect x="40" y="65" width="1040" height="115" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" />
+  <text x="60" y="88" font-size="12.5" font-weight="700" fill="#1d4ed8">RECRUITER JD FLOW</text>
+
+  <rect x="60" y="102" width="190" height="56" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5" />
+  <text x="155" y="127" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">Recruiter Portal</text>
+  <text x="155" y="145" text-anchor="middle" font-size="11.5" fill="#475569">Create &amp; Publish JD</text>
+
+  <rect x="295" y="102" width="170" height="56" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5" />
+  <text x="380" y="127" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">POST /jobs</text>
+  <text x="380" y="145" text-anchor="middle" font-size="11.5" fill="#475569">Hard Constraints + Text</text>
+
+  <rect x="510" y="102" width="235" height="56" rx="8" fill="#ecfeff" stroke="#06b6d4" stroke-width="1.5" />
+  <text x="627" y="127" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">JD Parser + Normalizer</text>
+  <text x="627" y="145" text-anchor="middle" font-size="11.5" fill="#475569">Canonical JSON + Embedding</text>
+
+  <rect x="795" y="102" width="260" height="56" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.5" />
+  <text x="925" y="127" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">PostgreSQL (jobs)</text>
+  <text x="925" y="145" text-anchor="middle" font-size="11.5" fill="#475569">JSONB + mandatory_skills + pgvector</text>
+
+  <line x1="250" y1="130" x2="293" y2="130" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)" />
+  <line x1="465" y1="130" x2="508" y2="130" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)" />
+  <line x1="745" y1="130" x2="793" y2="130" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)" />
+
+  <!-- Bottom Flow: Candidate Resume (LangGraph) -->
+  <rect x="40" y="205" width="1040" height="210" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5" />
+  <text x="60" y="228" font-size="12.5" font-weight="700" fill="#15803d">CANDIDATE RESUME FLOW (LANGGRAPH: SCREENINGGRAPH NODES 1-4)</text>
+
+  <rect x="60" y="255" width="165" height="62" rx="8" fill="#ffffff" stroke="#22c55e" stroke-width="1.5" />
+  <text x="142" y="282" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">Candidate / HF Data</text>
+  <text x="142" y="300" text-anchor="middle" font-size="11.5" fill="#475569">POST /apply (PDF/DOCX)</text>
+
+  <rect x="255" y="255" width="175" height="62" rx="8" fill="#ffffff" stroke="#22c55e" stroke-width="1.5" />
+  <text x="342" y="282" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">extract_text_node</text>
+  <text x="342" y="300" text-anchor="middle" font-size="11.5" fill="#475569">PyMuPDF / python-docx</text>
+
+  <rect x="460" y="255" width="190" height="62" rx="8" fill="#ecfeff" stroke="#06b6d4" stroke-width="1.5" />
+  <text x="555" y="282" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">parse_resume_llm_node</text>
+  <text x="555" y="300" text-anchor="middle" font-size="11.5" fill="#475569">Structured Canonical JSON</text>
+
+  <!-- Retry loop on parse_resume_llm_node -->
+  <path d="M 520 317 C 520 358, 590 358, 590 319" fill="none" stroke="#d97706" stroke-width="1.8" marker-end="url(#arrow-amber)" />
+  <text x="555" y="372" text-anchor="middle" font-size="11" font-weight="600" fill="#b45309">Retry once if invalid JSON</text>
+
+  <rect x="680" y="255" width="195" height="62" rx="8" fill="#fefce8" stroke="#eab308" stroke-width="1.5" />
+  <text x="777" y="282" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">normalize_and_calc_exp</text>
+  <text x="777" y="300" text-anchor="middle" font-size="11.5" fill="#475569">Aliases + Interval Merge</text>
+
+  <rect x="905" y="255" width="155" height="62" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.5" />
+  <text x="982" y="282" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">generate_embedding</text>
+  <text x="982" y="300" text-anchor="middle" font-size="11.5" fill="#475569">Save DB + Hand off M2</text>
+
+  <line x1="225" y1="286" x2="253" y2="286" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)" />
+  <line x1="430" y1="286" x2="458" y2="286" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)" />
+  <line x1="650" y1="286" x2="678" y2="286" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)" />
+  <line x1="875" y1="286" x2="903" y2="286" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)" />
+</svg>
+

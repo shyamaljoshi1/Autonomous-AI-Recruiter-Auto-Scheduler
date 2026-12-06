@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 720" width="1100" height="720" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+    </marker>
+    <filter id="shadow" x="-2%" y="-2%" width="104%" height="106%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.08" />
+    </filter>
+  </defs>
+
+  <rect width="1100" height="720" fill="#f8fafc" rx="12" />
+  <text x="550" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">Autonomous AI Recruiter &amp; Auto-Scheduler — System Architecture</text>
+
+  <!-- Presentation Layer -->
+  <rect x="60" y="65" width="980" height="105" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" filter="url(#shadow)" />
+  <text x="85" y="90" font-size="13" font-weight="700" fill="#1d4ed8">PRESENTATION LAYER (STREAMLIT UI)</text>
+
+  <rect x="100" y="105" width="260" height="48" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5" />
+  <text x="230" y="134" text-anchor="middle" font-size="14" font-weight="600" fill="#1e293b">Landing Page (Role Select)</text>
+
+  <rect x="420" y="105" width="260" height="48" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5" />
+  <text x="550" y="134" text-anchor="middle" font-size="14" font-weight="600" fill="#1e293b">Recruiter Portal</text>
+
+  <rect x="740" y="105" width="260" height="48" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5" />
+  <text x="870" y="134" text-anchor="middle" font-size="14" font-weight="600" fill="#1e293b">Candidate Portal</text>
+
+  <!-- API Layer -->
+  <rect x="330" y="205" width="440" height="54" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="2" filter="url(#shadow)" />
+  <text x="550" y="230" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">FastAPI Backend API</text>
+  <text x="550" y="248" text-anchor="middle" font-size="12" fill="#475569">REST Endpoints + BackgroundTasks + Validation</text>
+
+  <line x1="550" y1="170" x2="550" y2="203" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+
+  <!-- LangGraph Pipeline Container -->
+  <rect x="60" y="295" width="980" height="260" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5" filter="url(#shadow)" />
+  <text x="85" y="320" font-size="13" font-weight="700" fill="#15803d">LANGGRAPH MULTI-AGENT &amp; DETERMINISTIC PIPELINE</text>
+
+  <!-- Graph 1 -->
+  <rect x="85" y="335" width="465" height="202" rx="10" fill="#ffffff" stroke="#22c55e" stroke-width="1.5" />
+  <text x="105" y="358" font-size="13" font-weight="700" fill="#166534">Graph 1: ScreeningGraph</text>
+
+  <rect x="105" y="374" width="425" height="40" rx="7" fill="#ecfeff" stroke="#06b6d4" stroke-width="1.5" />
+  <text x="317" y="399" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">Parser &amp; Normalizer Nodes (LLM JSON + Exp Math)</text>
+
+  <rect x="105" y="428" width="425" height="40" rx="7" fill="#fefce8" stroke="#eab308" stroke-width="1.5" />
+  <text x="317" y="453" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">Stage 1: Deterministic SQL Gatekeeper</text>
+
+  <rect x="105" y="482" width="425" height="40" rx="7" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5" />
+  <text x="317" y="507" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">Stage 2: Hybrid Matcher (pgvector + Keywords)</text>
+
+  <line x1="317" y1="414" x2="317" y2="426" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)" />
+  <line x1="317" y1="468" x2="317" y2="480" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)" />
+
+  <!-- Graph 2 -->
+  <rect x="575" y="335" width="440" height="202" rx="10" fill="#ffffff" stroke="#0ea5e9" stroke-width="1.5" />
+  <text x="595" y="358" font-size="13" font-weight="700" fill="#0369a1">Graph 2: SchedulingGraph</text>
+
+  <rect x="595" y="388" width="400" height="52" rx="7" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.5" />
+  <text x="795" y="411" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">Auto-Scheduler Node</text>
+  <text x="795" y="429" text-anchor="middle" font-size="11.5" fill="#475569">Common Panel Slots + FOR UPDATE SKIP LOCKED</text>
+
+  <rect x="595" y="466" width="400" height="52" rx="7" fill="#fdf4ff" stroke="#a855f7" stroke-width="1.5" />
+  <text x="795" y="489" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">Notification Node</text>
+  <text x="795" y="507" text-anchor="middle" font-size="11.5" fill="#475569">Candidate &amp; Panel Emails + .ics Calendar Invites</text>
+
+  <line x1="795" y1="440" x2="795" y2="464" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)" />
+
+  <!-- Arrows from API to Graphs -->
+  <line x1="450" y1="259" x2="317" y2="333" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+  <line x1="650" y1="259" x2="795" y2="333" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+
+  <!-- Storage Layer -->
+  <rect x="60" y="590" width="980" height="100" rx="12" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5" filter="url(#shadow)" />
+  <text x="85" y="615" font-size="13" font-weight="700" fill="#334155">DATA &amp; STORAGE LAYER</text>
+
+  <rect x="110" y="628" width="410" height="46" rx="8" fill="#ffffff" stroke="#475569" stroke-width="1.5" />
+  <text x="315" y="656" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">PostgreSQL + pgvector (Relational + Vectors + Checkpoints)</text>
+
+  <rect x="580" y="628" width="410" height="46" rx="8" fill="#ffffff" stroke="#475569" stroke-width="1.5" />
+  <text x="785" y="656" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">File Storage (Uploaded Resumes &amp; Excel/CSV Sheets)</text>
+
+  <line x1="317" y1="537" x2="317" y2="626" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+  <line x1="720" y1="537" x2="420" y2="626" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)" />
+  <line x1="830" y1="537" x2="795" y2="626" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" />
+</svg>
+
